@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
-from app.routes import health, upload
-from app.core.config import settings
+from app.routes import health, upload, query
+from app.core.settings import settings
 
 app = FastAPI(
     title=settings.app_name,
@@ -13,3 +13,4 @@ v1 = "/api/v1"
 
 app.include_router(health.router, prefix=v1)
 app.include_router(upload.router, prefix=v1)
+app.include_router(query.router, prefix=v1)

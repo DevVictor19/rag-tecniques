@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     app_name: str = "FastAPI Application"
     app_version: str = "1.0.0"
     debug: bool = True
+    google_api_key: str
 
     model_config = SettingsConfigDict(
         env_file=".env",
