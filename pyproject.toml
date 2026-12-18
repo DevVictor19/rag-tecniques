@@ -6,6 +6,7 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "pydantic-settings",
+    "python-multipart",
 ]
 
 [project.optional-dependencies]
