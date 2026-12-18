@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.routes import health
+from app.routes import health
 from app.core.config import settings
 
 app = FastAPI(
