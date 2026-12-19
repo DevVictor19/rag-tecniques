@@ -8,6 +8,9 @@ dependencies = [
     "pydantic-settings",
     "python-multipart",
     "langchain-google-genai",
+    "langchain-community",
+    "langchain-text-splitters",
+    "pypdf",
 ]
 
 [project.optional-dependencies]
