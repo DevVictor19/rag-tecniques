@@ -3,6 +3,7 @@ name = "fastapi-project"
 version = "1.0.0"
 requires-python = ">=3.13"
 dependencies = [
+    "pypdf",
     "fastapi",
     "uvicorn[standard]",
     "pydantic-settings",
@@ -10,7 +11,7 @@ dependencies = [
     "langchain-google-genai",
     "langchain-community",
     "langchain-text-splitters",
-    "pypdf",
+    "langchain-qdrant",   
 ]
 
 [project.optional-dependencies]

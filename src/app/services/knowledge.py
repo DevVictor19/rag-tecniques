@@ -1,0 +1,63 @@
+from uuid import uuid4
+from langchain_qdrant import QdrantVectorStore
+from qdrant_client import QdrantClient
+from qdrant_client.http.models import Distance, VectorParams
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_core.documents import Document
+from app.core.settings import Settings, settings
+
+
+class KnowledgeService:
+    __vector_name = "embedding"
+    __collection_name = "knowledge"
+    __vector_dimensionality = 768
+
+    def __init__(self, settings: Settings):
+        self.__embeddings = GoogleGenerativeAIEmbeddings(
+            model="gemini-embedding-001",
+            google_api_key=settings.google_api_key,
+            output_dimensionality=self.__vector_dimensionality,
+        )
+
+        self.__qdrant = QdrantClient(url=settings.qdrant_url)
+
+        self.__initialize_collection()
+
+        self.__vector_store = QdrantVectorStore(
+            client=self.__qdrant,
+            collection_name=self.__collection_name,
+            vector_name=self.__vector_name,
+            embedding=self.__embeddings,
+        )
+
+    def __initialize_collection(self):
+        if not self.__qdrant.collection_exists(self.__collection_name):
+            self.__qdrant.create_collection(
+                collection_name=self.__collection_name,
+                vectors_config={
+                    self.__vector_name: VectorParams(
+                        size=self.__vector_dimensionality,
+                        distance=Distance.COSINE,
+                    )
+                },
+            )
+
+    def add_documents(self, documents: list[Document]):
+        if len(documents) == 0:
+            return
+
+        ids = [str(uuid4()) for _ in documents]
+
+        self.__vector_store.add_documents(
+            documents=documents,
+            ids=ids,
+        )
+
+    def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
+        return self.__vector_store.similarity_search(
+            query=query,
+            k=top_k,
+        )
+
+
+knowledge = KnowledgeService(settings)

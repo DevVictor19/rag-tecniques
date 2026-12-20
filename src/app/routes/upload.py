@@ -1,5 +1,6 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.services.chunking import chunking
+from app.services.knowledge import knowledge
 
 router = APIRouter()
 
@@ -10,6 +11,8 @@ async def upload_file(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted")
 
     chunks = await chunking.simple_text_split(file)
+
+    knowledge.add_documents(chunks)
 
     return {
         "filename": file.filename,
