@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     debug: bool = True
     google_api_key: str
     qdrant_url: str
+    langfuse_secret_key: str
+    langfuse_public_key: str
+    langfuse_base_url: str
 
     model_config = SettingsConfigDict(
         env_file=".env",

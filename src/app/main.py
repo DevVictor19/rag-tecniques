@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-
 from app.routes import health, upload, query
 from app.core.settings import settings
 
