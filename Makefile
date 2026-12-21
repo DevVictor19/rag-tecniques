@@ -49,7 +49,7 @@ test:
 	$(BIN)/pytest -v
 
 lint:
-	$(BIN)/ruff check .
+	$(BIN)/ruff check . --fix
 
 format:
 	$(BIN)/ruff format .
