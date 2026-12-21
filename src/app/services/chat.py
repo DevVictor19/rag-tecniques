@@ -3,11 +3,11 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.documents import Document
 from langchain_core.messages import SystemMessage, HumanMessage
 from app.core.settings import settings
-from app.core.langfuse import langfuse_handler
+from app.core.langfuse import langfuse_client, LangfuseClient
 
 
 class ChatService:
-    def __init__(self, langfuse_handler: CallbackHandler):
+    def __init__(self, langfuse_client: LangfuseClient):
         self.__model = ChatGoogleGenerativeAI(
             model="gemini-3.5-flash-lite",
             google_api_key=settings.google_api_key,
@@ -15,7 +15,7 @@ class ChatService:
             timeout=None,
             max_retries=2,
             temperature=0.4,
-            callbacks=[langfuse_handler],
+            callbacks=[langfuse_client.get_handler()],
         )
 
     def query_llm(
@@ -54,4 +54,4 @@ class ChatService:
         return response.text
 
 
-chat = ChatService(langfuse_handler)
+chat = ChatService(langfuse_client)
