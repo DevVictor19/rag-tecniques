@@ -1,9 +1,11 @@
 from uuid import uuid4
+
+from langchain_core.documents import Document
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_core.documents import Document
+
 from app.core.settings import Settings, settings
 
 

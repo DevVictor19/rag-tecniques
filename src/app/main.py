@@ -1,6 +1,7 @@
 from fastapi import FastAPI
-from app.routes import health, upload, query
+
 from app.core.settings import settings
+from app.routes import health, query, upload
 
 app = FastAPI(
     title=settings.app_name,

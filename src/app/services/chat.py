@@ -1,9 +1,9 @@
-from langfuse.langchain import CallbackHandler
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.documents import Document
-from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+from app.core.langfuse import LangfuseClient, langfuse_client
 from app.core.settings import settings
-from app.core.langfuse import langfuse_client, LangfuseClient
 
 
 class ChatService:

@@ -1,7 +1,8 @@
+from fastapi import APIRouter
+
+from app.schemas.query import QueryRequest
 from app.services.chat import chat
 from app.services.knowledge import knowledge
-from fastapi import APIRouter
-from app.schemas.query import QueryRequest
 
 router = APIRouter()
 

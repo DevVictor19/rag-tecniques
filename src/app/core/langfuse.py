@@ -1,6 +1,7 @@
-from langfuse import Langfuse
 from langfuse.langchain import CallbackHandler
+
 from app.core.settings import settings
+from langfuse import Langfuse
 
 
 class LangfuseClient:
