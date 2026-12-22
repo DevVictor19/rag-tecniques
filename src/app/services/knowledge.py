@@ -6,6 +6,7 @@ from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
 
+from app.core.langfuse import langfuse
 from app.core.settings import Settings, settings
 
 
@@ -56,10 +57,25 @@ class KnowledgeService:
         )
 
     def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
-        return self.__vector_store.similarity_search(
-            query=query,
-            k=top_k,
-        )
+        with langfuse.start_as_current_observation(
+            as_type="retriever",
+            name="query_documents",
+            input={"user_query": query, "top_k": top_k},
+        ) as knowledge_span:
+
+            docs = self.__vector_store.similarity_search(
+                query=query,
+                k=top_k,
+            )
+
+            knowledge_span.update(
+                output={
+                    "documents_count": len(docs),
+                    "documents": [doc.page_content for doc in docs],
+                }
+            )
+
+        return docs
 
 
 knowledge = KnowledgeService(settings)

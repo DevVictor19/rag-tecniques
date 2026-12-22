@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.core.langfuse import langfuse
 from app.schemas.query import QueryRequest
 from app.services.chat import chat
 from app.services.knowledge import knowledge
@@ -9,12 +10,23 @@ router = APIRouter()
 
 @router.post("/query")
 async def query(req: QueryRequest):
-    documents = knowledge.query_documents(req.query)
+    with langfuse.start_as_current_observation(
+        as_type="span",
+        name="query",
+        input={"user_query": req.query},
+    ) as root_span:
 
-    response = chat.query_llm(req.query, documents)
+        documents = knowledge.query_documents(req.query)
+        llm_response = chat.query_llm(req.query, documents)
 
-    references = [
-        {"content": doc.page_content, "metadata": doc.metadata} for doc in documents
-    ]
+        response = {
+            "response": llm_response,
+            "references": [
+                {"content": doc.page_content, "metadata": doc.metadata}
+                for doc in documents
+            ],
+        }
 
-    return {"response": response, "references": references}
+        root_span.update(output=response)
+
+    return response
