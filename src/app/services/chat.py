@@ -15,6 +15,7 @@ class ChatService:
             timeout=None,
             max_retries=2,
         )
+        self.__callback_handler = CallbackHandler()
 
     def query_llm(self, prompt: str, context: list[Document]) -> str:
         human_message = HumanMessage(content=prompt)
@@ -44,7 +45,7 @@ class ChatService:
 
         response = self.__model.invoke(
             input=messages,
-            config={"callbacks": [CallbackHandler()]},
+            config={"callbacks": [self.__callback_handler]},
         )
 
         return response.text
