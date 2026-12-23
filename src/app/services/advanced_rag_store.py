@@ -1,8 +1,14 @@
 from uuid import uuid4
 
+from langchain_classic.retrievers.contextual_compression import (
+    ContextualCompressionRetriever,
+)
+from langchain_classic.retrievers.document_compressors import CrossEncoderReranker
+from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from langchain_core.documents import Document
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_qdrant import FastEmbedSparse, QdrantVectorStore, RetrievalMode
+from langfuse.langchain import CallbackHandler
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, SparseVectorParams, VectorParams
 from qdrant_client.models import SparseIndexParams
@@ -40,6 +46,10 @@ class AdvancedRagStoreService:
             sparse_vector_name=self.__sparse_vector_name,
         )
 
+        cross_encoder = HuggingFaceCrossEncoder(model_name="BAAI/bge-reranker-v2-m3")
+        self.__reranker = CrossEncoderReranker(model=cross_encoder, top_n=5)
+        self.__callback_handler = CallbackHandler()
+
     def __initialize_collection(self):
         if not self.__qdrant.collection_exists(self.__collection_name):
             self.__qdrant.create_collection(
@@ -68,13 +78,20 @@ class AdvancedRagStoreService:
     def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
         with langfuse.start_as_current_observation(
             as_type="retriever",
-            name="query_documents",
+            name="advanced_rag_query_documents",
             input={"user_query": query, "top_k": top_k},
         ) as retriever_trace:
 
-            docs = self.__vector_store.similarity_search(
-                query=query,
-                k=top_k,
+            compression_retriever = ContextualCompressionRetriever(
+                base_compressor=self.__reranker,
+                base_retriever=self.__vector_store.as_retriever(
+                    search_kwargs={"k": top_k}
+                ),
+            )
+
+            docs = compression_retriever.invoke(
+                input=query,
+                config={"callbacks": [self.__callback_handler]},
             )
 
             retriever_trace.update(

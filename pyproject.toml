@@ -10,8 +10,11 @@ dependencies = [
     "python-multipart",
     "langchain-google-genai",
     "langchain-community",
+    "langchain-classic",
     "langchain-text-splitters",
-    "langchain-qdrant",   
+    "langchain-qdrant",
+    "langchain-huggingface",
+    "sentence-transformers",   
     "langfuse",
     "fastembed",
 ]
