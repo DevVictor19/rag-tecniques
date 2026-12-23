@@ -59,7 +59,7 @@ class NaiveRagStoreService:
     def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
         with langfuse.start_as_current_observation(
             as_type="retriever",
-            name="query_documents",
+            name="naive_rag_query_documents",
             input={"user_query": query, "top_k": top_k},
         ) as retriever_trace:
 
