@@ -3,11 +3,11 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langfuse.langchain import CallbackHandler
 
-from app.core.settings import settings
+from app.core.settings import Settings, settings
 
 
 class ChatService:
-    def __init__(self):
+    def __init__(self, settings: Settings):
         self.__model = ChatGoogleGenerativeAI(
             model="gemini-3.5-flash-lite",
             google_api_key=settings.google_api_key,
@@ -51,4 +51,4 @@ class ChatService:
         return response.text
 
 
-chat = ChatService()
+chat = ChatService(settings)
