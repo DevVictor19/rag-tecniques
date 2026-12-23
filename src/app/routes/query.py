@@ -2,8 +2,8 @@ from fastapi import APIRouter
 
 from app.core.langfuse import langfuse
 from app.schemas.query import QueryRequest
+from app.services.advanced_rag_store import advanced_rag_store
 from app.services.chat import chat
-from app.services.naive_rag_store import naive_rag_store
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ async def query(req: QueryRequest):
         input={"user_query": req.query},
     ) as root_span:
 
-        documents = naive_rag_store.query_documents(req.query)
+        documents = advanced_rag_store.query_documents(req.query)
         llm_response = chat.query_llm(req.query, documents)
 
         response = {
