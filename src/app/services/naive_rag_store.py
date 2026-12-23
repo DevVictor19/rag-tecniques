@@ -10,9 +10,9 @@ from app.core.langfuse import langfuse
 from app.core.settings import Settings, settings
 
 
-class KnowledgeService:
+class NaiveRagStoreService:
     __vector_name = "embedding"
-    __collection_name = "knowledge"
+    __collection_name = "naive_rag"
     __vector_dimensionality = 768
 
     def __init__(self, settings: Settings):
@@ -61,14 +61,14 @@ class KnowledgeService:
             as_type="retriever",
             name="query_documents",
             input={"user_query": query, "top_k": top_k},
-        ) as knowledge_span:
+        ) as retriever_trace:
 
             docs = self.__vector_store.similarity_search(
                 query=query,
                 k=top_k,
             )
 
-            knowledge_span.update(
+            retriever_trace.update(
                 output={
                     "documents_count": len(docs),
                     "documents": [doc.page_content for doc in docs],
@@ -78,4 +78,4 @@ class KnowledgeService:
         return docs
 
 
-knowledge = KnowledgeService(settings)
+naive_rag_store = NaiveRagStoreService(settings)
