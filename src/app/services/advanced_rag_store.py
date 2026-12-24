@@ -6,7 +6,8 @@ from langchain_classic.retrievers.contextual_compression import (
 from langchain_classic.retrievers.document_compressors import CrossEncoderReranker
 from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from langchain_core.documents import Document
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_qdrant import FastEmbedSparse, QdrantVectorStore, RetrievalMode
 from langfuse.langchain import CallbackHandler
 from qdrant_client import QdrantClient
@@ -24,6 +25,14 @@ class AdvancedRagStoreService:
     __vector_dimensionality = 3072
 
     def __init__(self, settings: Settings):
+        self.__query_rewriter = ChatGoogleGenerativeAI(
+            model="gemini-3.1-flash-lite",
+            google_api_key=settings.google_api_key,
+            max_tokens=None,
+            timeout=None,
+            max_retries=2,
+        )
+
         self.__dense_embeddings = GoogleGenerativeAIEmbeddings(
             model="gemini-embedding-001",
             google_api_key=settings.google_api_key,
@@ -46,9 +55,9 @@ class AdvancedRagStoreService:
             sparse_vector_name=self.__sparse_vector_name,
         )
 
-        cross_encoder = HuggingFaceCrossEncoder(model_name="BAAI/bge-reranker-v2-m3")
-        self.__reranker = CrossEncoderReranker(model=cross_encoder, top_n=5)
-        self.__callback_handler = CallbackHandler()
+        self.__cross_encoder = HuggingFaceCrossEncoder(
+            model_name="BAAI/bge-reranker-v2-m3"
+        )
 
     def __initialize_collection(self):
         if not self.__qdrant.collection_exists(self.__collection_name):
@@ -64,6 +73,43 @@ class AdvancedRagStoreService:
                 },
             )
 
+    def __rewrite_query(self, query: str) -> str:
+        system_prompt = """
+          You are a query rewriting component in an Advanced RAG pipeline.
+
+          Your task is to rewrite the user's query to improve document retrieval.
+
+          Follow these rules:
+          - Preserve the original intent and meaning.
+          - Identify and resolve ambiguities when possible using the provided context.
+          - Replace vague references with explicit terms when possible.
+          - Expand acronyms or abbreviations when their meaning is clear.
+          - Include relevant keywords and technical terminology.
+          - Remove conversational expressions and unnecessary words.
+          - Do not answer the question.
+          - Do not introduce assumptions or information not present in the query.
+          - Do not make the query unnecessarily verbose.
+
+          **When the query is not ambiguous, you can leave it mostly unchanged.**
+
+          Output only the rewritten query, without explanations,
+          quotes, labels, or additional formatting."""
+
+        messages = [
+            SystemMessage(content=system_prompt.strip()),
+            HumanMessage(content=query.strip()),
+        ]
+
+        ai_msg = self.__query_rewriter.invoke(
+            input=messages,
+            config={
+                "callbacks": [CallbackHandler()],
+                "run_name": "query_rewriter_agent",
+            },
+        )
+
+        return f"{ai_msg.text}"
+
     def add_documents(self, documents: list[Document]):
         if len(documents) == 0:
             return
@@ -75,23 +121,39 @@ class AdvancedRagStoreService:
             ids=ids,
         )
 
-    def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
+    def query_documents(
+        self, query: str, top_n_reranker: int = 5, top_k_retriever: int = 20
+    ) -> list[Document]:
         with langfuse.start_as_current_observation(
             as_type="retriever",
             name="advanced_rag_query_documents",
-            input={"user_query": query, "top_k": top_k},
+            input={
+                "user_query": query,
+                "top_n_reranker": top_n_reranker,
+                "top_k_retriever": top_k_retriever,
+            },
         ) as retriever_trace:
 
+            # Query Rewriting
+            rewritten_query = self.__rewrite_query(query)
+
+            reranker = CrossEncoderReranker(
+                model=self.__cross_encoder, top_n=top_n_reranker
+            )
             compression_retriever = ContextualCompressionRetriever(
-                base_compressor=self.__reranker,
+                base_compressor=reranker,
                 base_retriever=self.__vector_store.as_retriever(
-                    search_kwargs={"k": top_k}
+                    search_kwargs={"k": top_k_retriever}
                 ),
             )
 
+            # Hybrid Search + Reranking
             docs = compression_retriever.invoke(
-                input=query,
-                config={"callbacks": [self.__callback_handler]},
+                input=rewritten_query,
+                config={
+                    "callbacks": [CallbackHandler()],
+                    "run_name": "compression_retriever",
+                },
             )
 
             retriever_trace.update(
