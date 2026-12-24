@@ -73,7 +73,7 @@ class AdvancedRagStoreService:
                 },
             )
 
-    def __rewrite_query(self, query: str) -> str:
+    async def __rewrite_query(self, query: str) -> str:
         system_prompt = """
           You are a query rewriting component in an Advanced RAG pipeline.
 
@@ -100,7 +100,7 @@ class AdvancedRagStoreService:
             HumanMessage(content=query.strip()),
         ]
 
-        ai_msg = self.__query_rewriter.invoke(
+        ai_msg = await self.__query_rewriter.ainvoke(
             input=messages,
             config={
                 "callbacks": [CallbackHandler()],
@@ -110,18 +110,18 @@ class AdvancedRagStoreService:
 
         return f"{ai_msg.text}"
 
-    def add_documents(self, documents: list[Document]):
+    async def add_documents(self, documents: list[Document]):
         if len(documents) == 0:
             return
 
         ids = [str(uuid4()) for _ in documents]
 
-        self.__vector_store.add_documents(
+        await self.__vector_store.aadd_documents(
             documents=documents,
             ids=ids,
         )
 
-    def query_documents(
+    async def query_documents(
         self, query: str, top_n_reranker: int = 5, top_k_retriever: int = 20
     ) -> list[Document]:
         with langfuse.start_as_current_observation(
@@ -135,7 +135,7 @@ class AdvancedRagStoreService:
         ) as retriever_trace:
 
             # Query Rewriting
-            rewritten_query = self.__rewrite_query(query)
+            rewritten_query = await self.__rewrite_query(query)
 
             reranker = CrossEncoderReranker(
                 model=self.__cross_encoder, top_n=top_n_reranker
@@ -148,7 +148,7 @@ class AdvancedRagStoreService:
             )
 
             # Hybrid Search + Reranking
-            docs = compression_retriever.invoke(
+            docs = await compression_retriever.ainvoke(
                 input=rewritten_query,
                 config={
                     "callbacks": [CallbackHandler()],

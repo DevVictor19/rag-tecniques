@@ -16,11 +16,11 @@ async def query(req: QueryRequest):
         input={"user_query": req.query},
     ) as root_span:
 
-        documents = advanced_rag_store.query_documents(
+        documents = await advanced_rag_store.query_documents(
             query=req.query,
         )
 
-        llm_response = chat.query_llm(req.query, documents)
+        llm_response = await chat.query_llm(req.query, documents)
 
         response = {
             "response": llm_response,

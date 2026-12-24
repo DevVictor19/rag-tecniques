@@ -45,25 +45,25 @@ class NaiveRagStoreService:
                 },
             )
 
-    def add_documents(self, documents: list[Document]):
+    async def add_documents(self, documents: list[Document]):
         if len(documents) == 0:
             return
 
         ids = [str(uuid4()) for _ in documents]
 
-        self.__vector_store.add_documents(
+        await self.__vector_store.aadd_documents(
             documents=documents,
             ids=ids,
         )
 
-    def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
+    async def query_documents(self, query: str, top_k: int = 5) -> list[Document]:
         with langfuse.start_as_current_observation(
             as_type="retriever",
             name="naive_rag_query_documents",
             input={"user_query": query, "top_k": top_k},
         ) as retriever_trace:
 
-            docs = self.__vector_store.similarity_search(
+            docs = await self.__vector_store.asimilarity_search(
                 query=query,
                 k=top_k,
             )

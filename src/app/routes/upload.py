@@ -13,7 +13,7 @@ async def upload_file(file: UploadFile):
 
     chunks = await chunking.with_recursive_char_text_split(file)
 
-    advanced_rag_store.add_documents(chunks)
+    await advanced_rag_store.add_documents(chunks)
 
     return {
         "filename": file.filename,
