@@ -1,7 +1,10 @@
+from asyncio import gather
+
 from fastapi import APIRouter, HTTPException, UploadFile
 
 from app.services.advanced_rag_store import advanced_rag_store
 from app.services.chunking import chunking
+from app.services.naive_rag_store import naive_rag_store
 
 router = APIRouter()
 
@@ -13,7 +16,9 @@ async def upload_file(file: UploadFile):
 
     chunks = await chunking.with_recursive_char_text_split(file)
 
-    await advanced_rag_store.add_documents(chunks)
+    await gather(
+        advanced_rag_store.add_documents(chunks), naive_rag_store.add_documents(chunks)
+    )
 
     return {
         "filename": file.filename,
