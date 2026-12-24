@@ -45,7 +45,10 @@ class ChatService:
 
         response = self.__model.invoke(
             input=messages,
-            config={"callbacks": [self.__callback_handler]},
+            config={
+                "callbacks": [self.__callback_handler],
+                "run_name": "chat_agent",
+            },
         )
 
         return response.text
