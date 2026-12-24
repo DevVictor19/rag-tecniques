@@ -11,9 +11,9 @@ from app.core.settings import Settings, settings
 
 
 class NaiveRagStoreService:
-    __vector_name = "embedding"
+    __vector_name = "dense"
     __collection_name = "naive_rag"
-    __vector_dimensionality = 768
+    __vector_dimensionality = 3072
 
     def __init__(self, settings: Settings):
         self.__embeddings = GoogleGenerativeAIEmbeddings(
