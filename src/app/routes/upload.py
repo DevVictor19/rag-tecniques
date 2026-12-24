@@ -11,7 +11,7 @@ async def upload_file(file: UploadFile):
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=400, detail="Only PDF files are accepted")
 
-    chunks = await chunking.simple_text_split(file)
+    chunks = await chunking.with_recursive_char_text_split(file)
 
     advanced_rag_store.add_documents(chunks)
 

@@ -11,7 +11,7 @@ class ChunkingService:
         chunk_size=1000, chunk_overlap=200, add_start_index=True
     )
 
-    async def simple_text_split(self, file: UploadFile) -> list[Document]:
+    async def with_recursive_char_text_split(self, file: UploadFile) -> list[Document]:
         content = await file.read()
         reader = PdfReader(BytesIO(content))
         documents = []
